@@ -1,3 +1,3 @@
-# gitcli
+# gh
 
-gitcli懒人工具
+gitcli
