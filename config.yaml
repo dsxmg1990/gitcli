@@ -1,0 +1,4 @@
+gitea_url: http://192.168.2.168:3000
+token: b17fb39cab25fdc74a7720da7df9248a860e728d
+default_private: false
+LocalRemotePath: D:/gitea_repos
