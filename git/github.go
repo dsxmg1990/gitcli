@@ -3,7 +3,6 @@ package gitea
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -87,13 +86,8 @@ func InitGitHubRemoteRepo(args []string, cfg *config.Config) {
 		printInfo("提示", "当前目录已经是 Git 仓库，停止初始化")
 		return
 	}
-
-	readmeContent := fmt.Sprintf("# %s\n\n%s\n", name, desc)
-	if runtime.GOOS == "windows" {
-		readmeContent = strings.ReplaceAll(readmeContent, "\n", "\r\n")
-	}
-	if err := os.WriteFile("README.md", []byte(readmeContent), 0644); err != nil {
-		printInfo("错误", fmt.Sprintf("写入 README.md 失败: %v", err))
+	if err := ensureReadmeFile(name, desc); err != nil {
+		printInfo("错误", fmt.Sprintf("处理 README.md 失败: %v", err))
 		return
 	}
 
@@ -146,12 +140,7 @@ func CreateGitHubRemoteOnly(args []string, cfg *config.Config) {
 }
 
 func createGitHubRepo(name, desc string, private bool, cfg *config.Config, showNextStep bool) (*RepoResponse, error) {
-	repo := RepoRequest{
-		Name:        name,
-		Description: desc,
-		Private:     private,
-		AutoInit:    false,
-	}
+	repo := RepoRequest{Name: name, Description: desc, Private: private, AutoInit: false}
 	data, _ := json.Marshal(repo)
 	url := strings.TrimRight(cfg.GitHubAPIURL, "/") + "/user/repos"
 	body, status, err := doRequestWithHeaders("POST", url, githubHeaders(cfg.GitHubToken), data)

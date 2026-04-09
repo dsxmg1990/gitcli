@@ -121,13 +121,8 @@ func InitRemoteRepo(args []string, cfg *config.Config) {
 		printInfo("提示", "当前目录已经是 Git 仓库，已停止初始化")
 		return
 	}
-
-	readmeContent := fmt.Sprintf("# %s\n\n%s\n", name, desc)
-	if runtime.GOOS == "windows" {
-		readmeContent = strings.ReplaceAll(readmeContent, "\n", "\r\n")
-	}
-	if err := os.WriteFile("README.md", []byte(readmeContent), 0644); err != nil {
-		printInfo("错误", fmt.Sprintf("写入 README.md 失败: %v", err))
+	if err := ensureReadmeFile(name, desc); err != nil {
+		printInfo("错误", fmt.Sprintf("处理 README.md 失败: %v", err))
 		return
 	}
 
@@ -330,6 +325,20 @@ func ListRepos(cfg *config.Config) {
 	} else {
 		printInfo("错误", fmt.Sprintf("获取失败 (%d)", status))
 	}
+}
+
+func ensureReadmeFile(name, desc string) error {
+	if _, err := os.Stat("README.md"); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+
+	readmeContent := fmt.Sprintf("# %s\n\n%s\n", name, desc)
+	if runtime.GOOS == "windows" {
+		readmeContent = strings.ReplaceAll(readmeContent, "\n", "\r\n")
+	}
+	return os.WriteFile("README.md", []byte(readmeContent), 0644)
 }
 
 func dirExists(path string) bool {
