@@ -55,6 +55,19 @@ gitcli ls   -rt -gh
 
 ## private 默认值
 
+`[private]` 用来控制创建远程仓库时，仓库是公开还是私有。
+
+这个参数只影响 Forgejo / GitHub 远程仓库，也就是：
+
+```bash
+gitcli init -rt <name> <desc> [private]
+gitcli init -rt -gh <name> <desc> [private]
+gitcli new  -rt <name> <desc> [private]
+gitcli new  -rt -gh <name> <desc> [private]
+```
+
+本地裸仓命令 `-lc` 不使用这个参数。
+
 `[private]` 可以不填写。
 
 如果不填写，程序会读取 `config.yaml` 中的：
@@ -71,6 +84,12 @@ gitcli new -rt -gh myrepo "我的 GitHub 仓库"
 
 如果 `default_private: false`，就创建公开仓库。  
 如果 `default_private: true`，就创建私有仓库。
+
+也可以在命令最后显式传入 `true`，临时创建私有仓库：
+
+```bash
+gitcli new -rt -gh myrepo "我的 GitHub 仓库" true
+```
 
 ## 配置文件
 

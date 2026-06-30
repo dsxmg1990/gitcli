@@ -1,6 +1,6 @@
-forgejo_url: http://192.168.2.168:3000
-token: 在这里填写你的 token
+forgejo_url: https://codeberg.org
+token: 
 github_api_url: https://api.github.com
-github_token: 在这里填写你的 GitHub Token
+github_token: 
 default_private: false
-local_repo_path: C:\Users\lwypc\gitea_repos
+local_repo_path: G:\git-servers

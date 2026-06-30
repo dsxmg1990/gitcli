@@ -268,7 +268,9 @@ func ListLocalBare(cfg *config.Config) {
 	printInfo("本地裸仓列表")
 	for _, f := range files {
 		if f.IsDir() && strings.HasSuffix(f.Name(), ".git") {
-			fmt.Println("   -", f.Name())
+			repoName := strings.TrimSuffix(f.Name(), ".git")
+			clonePath := filepath.Join(cfg.LocalRepoPath, f.Name())
+			fmt.Printf("   - %s\n     CLONE: %s\n", repoName, clonePath)
 		}
 	}
 	fmt.Println()
