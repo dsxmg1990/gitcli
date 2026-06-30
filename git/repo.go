@@ -82,6 +82,10 @@ func InitLocalRepo(args []string, cfg *config.Config) {
 		printInfo("错误", fmt.Sprintf("git init 失败: %s %v", string(out), err))
 		return
 	}
+	if err := ensureGitignoreFile(); err != nil {
+		printInfo("错误", fmt.Sprintf("处理 .gitignore 失败: %v", err))
+		return
+	}
 	if runtime.GOOS == "windows" {
 		_ = exec.Command("git", "config", "core.autocrlf", "true").Run()
 	}
@@ -123,6 +127,11 @@ func InitRemoteRepo(args []string, cfg *config.Config) {
 	}
 	if err := ensureReadmeFile(name, desc); err != nil {
 		printInfo("错误", fmt.Sprintf("处理 README.md 失败: %v", err))
+		return
+	}
+
+	if err := ensureGitignoreFile(); err != nil {
+		printInfo("错误", fmt.Sprintf("处理 .gitignore 失败: %v", err))
 		return
 	}
 
@@ -341,6 +350,39 @@ func ensureReadmeFile(name, desc string) error {
 		readmeContent = strings.ReplaceAll(readmeContent, "\n", "\r\n")
 	}
 	return os.WriteFile("README.md", []byte(readmeContent), 0644)
+}
+
+func ensureGitignoreFile() error {
+	if _, err := os.Stat(".gitignore"); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+
+	content := strings.Join([]string{
+		"# OS files",
+		".DS_Store",
+		"Thumbs.db",
+		"",
+		"# Editor files",
+		".vscode/",
+		".idea/",
+		"",
+		"# Logs and local env",
+		"*.log",
+		".env",
+		".env.*",
+		"",
+		"# Build output",
+		"dist/",
+		"build/",
+		"out/",
+		"",
+	}, "\n")
+	if runtime.GOOS == "windows" {
+		content = strings.ReplaceAll(content, "\n", "\r\n")
+	}
+	return os.WriteFile(".gitignore", []byte(content), 0644)
 }
 
 func dirExists(path string) bool {

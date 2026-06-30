@@ -91,6 +91,11 @@ func InitGitHubRemoteRepo(args []string, cfg *config.Config) {
 		return
 	}
 
+	if err := ensureGitignoreFile(); err != nil {
+		printInfo("错误", fmt.Sprintf("处理 .gitignore 失败: %v", err))
+		return
+	}
+
 	repo, err := createGitHubRepo(name, desc, private, cfg, false)
 	if err != nil {
 		printInfo("错误", err.Error())
