@@ -1,6 +1,0 @@
-forgejo_url: https://codeberg.org
-token: 
-github_api_url: https://api.github.com
-github_token: 
-default_private: false
-local_repo_path: G:\git-servers

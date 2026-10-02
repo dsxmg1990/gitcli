@@ -2,7 +2,7 @@
 # Windows AMD64
 $env:GOOS="windows"
 $env:GOARCH="amd64"
-go build -ldflags="-s -w" -o gitcli-windows-amd64.exe
+go build -ldflags="-s -w" -o gitcli.exe
 
 # Linux AMD64
 $env:GOOS="linux"

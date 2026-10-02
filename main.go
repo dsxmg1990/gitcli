@@ -16,21 +16,21 @@ GiteaCLI 工具
   giteacli <命令> [参数]
 
 命令:
-  init -lc <name>                        初始化本地仓库并关联本地裸仓
-  init -rt <name> <desc> [private]       初始化本地仓库并关联 Forgejo 远程仓
-  init -rt -gh <name> <desc> [private]   初始化本地仓库并关联 GitHub 远程仓
-  new  -lc <name>                        仅创建本地裸仓
-  new  -rt <name> <desc> [private]       仅创建 Forgejo 远程仓
-  new  -rt -gh <name> <desc> [private]   仅创建 GitHub 远程仓
-  rm   -lc <name>                        删除本地裸仓
-  rm   -rt <name>                        删除 Forgejo 远程仓
-  rm   -rt -gh <name>                    删除 GitHub 远程仓
-  ls   -lc                               列出本地裸仓
-  ls   -rt                               列出 Forgejo 远程仓
-  ls   -rt -gh                           列出 GitHub 远程仓
+  conf -add lc <name> <path>             添加本地裸仓 Profile
+  conf -add fg <name> <url>              添加 Forgejo Profile（隐藏输入 token）
+  conf -add gh <name> [api-url]          添加 GitHub Profile（默认 api.github.com）
+  conf -df <name>                        设为默认 Profile
+  conf -set <name>                       修改 Profile 地址或 token
+  conf -ls                               列出 Profile
+  conf -rm <name>                        删除 Profile
+  init <name> <desc> [private]           初始化项目、创建 README/.gitignore 并关联默认仓
+  new  <name> <desc> [private]           仅创建默认仓
+  rm   <name>                            删除默认仓
+  ls                                     列出默认仓
 
 说明:
-  [private] 不填写时，默认使用 config.yaml 中的 default_private
+  [private] 不填写时，默认使用 config.yaml 中的 default_private。
+  init/new/rm/ls 根据默认 Profile 自动使用本地、Forgejo 或 GitHub。
 `)
 }
 
@@ -50,80 +50,89 @@ func main() {
 	args := os.Args[2:]
 
 	switch cmd {
+	case "conf", "config":
+		if err := config.HandleCommand(cfg, args); err != nil {
+			fmt.Println("错误:", err)
+		}
 	case "init":
-		if len(args) < 1 {
+		if len(args) < 2 {
 			showHelp()
 			return
 		}
-		switch args[0] {
-		case "-lc":
-			gitea.InitLocalRepo(args[1:], cfg)
-		case "-rt":
-			target, rest := gitea.ParseRemoteTarget(args[1:])
-			if target == gitea.RemoteTargetGitHub {
-				gitea.InitGitHubRemoteRepo(rest, cfg)
-			} else {
-				gitea.InitRemoteRepo(rest, cfg)
-			}
+		activeCfg, provider, ok := activeProfile(cfg)
+		if !ok {
+			return
+		}
+		switch provider {
+		case "local":
+			gitea.InitLocalRepo(args, activeCfg)
+		case "github":
+			gitea.InitGitHubRemoteRepo(args, activeCfg)
 		default:
-			showHelp()
+			gitea.InitRemoteRepo(args, activeCfg)
 		}
 	case "new":
-		if len(args) < 1 {
+		if len(args) < 2 {
 			showHelp()
 			return
 		}
-		switch args[0] {
-		case "-lc":
-			gitea.CreateLocalBare(args[1:], cfg)
-		case "-rt":
-			target, rest := gitea.ParseRemoteTarget(args[1:])
-			if target == gitea.RemoteTargetGitHub {
-				gitea.CreateGitHubRemoteOnly(rest, cfg)
-			} else {
-				gitea.CreateRemoteOnly(rest, cfg)
-			}
+		activeCfg, provider, ok := activeProfile(cfg)
+		if !ok {
+			return
+		}
+		switch provider {
+		case "local":
+			gitea.CreateLocalBare(args, activeCfg)
+		case "github":
+			gitea.CreateGitHubRemoteOnly(args, activeCfg)
 		default:
-			showHelp()
+			gitea.CreateRemoteOnly(args, activeCfg)
 		}
 	case "rm":
 		if len(args) < 1 {
 			showHelp()
 			return
 		}
-		switch args[0] {
-		case "-lc":
-			gitea.DeleteLocalBare(args[1:], cfg)
-		case "-rt":
-			target, rest := gitea.ParseRemoteTarget(args[1:])
-			if target == gitea.RemoteTargetGitHub {
-				gitea.DeleteGitHubRepo(cfg, rest)
-			} else {
-				gitea.DeleteRepo(cfg, rest)
-			}
+		activeCfg, provider, ok := activeProfile(cfg)
+		if !ok {
+			return
+		}
+		switch provider {
+		case "local":
+			gitea.DeleteLocalBare(args, activeCfg)
+		case "github":
+			gitea.DeleteGitHubRepo(activeCfg, args)
 		default:
-			showHelp()
+			gitea.DeleteRepo(activeCfg, args)
 		}
 	case "ls":
-		if len(args) < 1 {
+		if len(args) != 0 {
 			showHelp()
 			return
 		}
-		switch args[0] {
-		case "-lc":
-			gitea.ListLocalBare(cfg)
-		case "-rt":
-			target, _ := gitea.ParseRemoteTarget(args[1:])
-			if target == gitea.RemoteTargetGitHub {
-				gitea.ListGitHubRepos(cfg)
-			} else {
-				gitea.ListRepos(cfg)
-			}
+		activeCfg, provider, ok := activeProfile(cfg)
+		if !ok {
+			return
+		}
+		switch provider {
+		case "local":
+			gitea.ListLocalBare(activeCfg)
+		case "github":
+			gitea.ListGitHubRepos(activeCfg)
 		default:
-			showHelp()
+			gitea.ListRepos(activeCfg)
 		}
 	default:
 		fmt.Println("未知命令:", cmd)
 		showHelp()
 	}
+}
+
+func activeProfile(cfg *config.Config) (*config.Config, string, bool) {
+	activeCfg, provider, err := cfg.ActiveProfileConfig()
+	if err != nil {
+		fmt.Println("错误:", err)
+		return nil, "", false
+	}
+	return activeCfg, provider, true
 }
