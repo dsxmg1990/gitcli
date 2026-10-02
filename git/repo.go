@@ -82,6 +82,10 @@ func InitLocalRepo(args []string, cfg *config.Config) {
 		printInfo("错误", fmt.Sprintf("git init 失败: %s %v", string(out), err))
 		return
 	}
+	if err := ensureReadmeFile(name, ""); err != nil {
+		printInfo("错误", fmt.Sprintf("处理 README.md 失败: %v", err))
+		return
+	}
 	if err := ensureGitignoreFile(); err != nil {
 		printInfo("错误", fmt.Sprintf("处理 .gitignore 失败: %v", err))
 		return
@@ -345,7 +349,10 @@ func ensureReadmeFile(name, desc string) error {
 		return err
 	}
 
-	readmeContent := fmt.Sprintf("# %s\n\n%s\n", name, desc)
+	readmeContent := fmt.Sprintf("# %s\n", name)
+	if desc != "" {
+		readmeContent += fmt.Sprintf("\n%s\n", desc)
+	}
 	if runtime.GOOS == "windows" {
 		readmeContent = strings.ReplaceAll(readmeContent, "\n", "\r\n")
 	}

@@ -46,10 +46,12 @@ gitcli ls   -rt -gh
 
 ## README 初始化行为
 
-执行 `init -rt` 或 `init -rt -gh` 时：
+执行任意 `init` 命令（`init -lc`、`init -rt` 或 `init -rt -gh`）时：
 
 - 如果当前目录已经存在 `README.md`，程序会保留现有文件，不会覆盖
-- 如果当前目录不存在 `README.md`，程序才会自动创建一个默认 README
+- 如果当前目录不存在 `README.md`，程序才会自动创建一个默认 README；本地仓只写入仓库名，远程仓还会写入描述
+- 如果当前目录已经存在 `.gitignore`，程序会保留现有文件，不会覆盖
+- 如果当前目录不存在 `.gitignore`，程序才会自动创建默认忽略规则
 
 这次已经把原来“每次初始化都覆盖 README.md”的逻辑改掉了。
 
